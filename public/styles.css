@@ -136,9 +136,9 @@ dialog::backdrop {
   background: rgb(0 0 0 / 40%);
 }
 
-.fee-warning {
-  color: var(--muted);
-  font-size: 0.9rem;
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .actions {

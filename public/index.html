@@ -10,7 +10,7 @@
   <header class="site-header">
     <p class="brand">Dealer Service</p>
     <h1>My service appointments</h1>
-    <p class="policy">You can cancel online up to 2 hours before your appointment. After that, please call your dealer.</p>
+    <p class="policy">Booked appointments can be canceled online through the cancellation deadline shown below. After that, please call your dealer. After check-in or key drop, contact your service advisor. There are no cancellation or no-show fees.</p>
   </header>
 
   <main>
@@ -31,10 +31,10 @@
     <form method="dialog">
       <h2 id="cancel-title">Cancel this appointment?</h2>
       <p id="cancel-summary"></p>
-      <p class="fee-warning">Appointments canceled less than 24 hours before the start time may be charged a $25 late-cancellation fee.</p>
+      <p id="cancel-policy"></p>
       <div class="actions">
         <button value="keep">Keep appointment</button>
-        <button value="confirm" class="danger">Cancel appointment</button>
+        <button id="cancel-confirm" value="confirm" class="danger">Cancel appointment</button>
       </div>
     </form>
   </dialog>
