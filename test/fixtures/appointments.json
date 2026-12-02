@@ -1,0 +1,47 @@
+{
+  "now": "2026-03-02T09:15:00.000Z",
+  "booked": {
+    "id": "APT-1",
+    "start": "2026-03-02T11:15:00.000Z",
+    "status": "booked",
+    "service": "Oil and filter change",
+    "vehicle": "2022 compact SUV",
+    "dealer": "Northgate Service Center",
+    "cancellation": {
+      "allowed": true,
+      "deadline": "2026-03-02T09:15:00.000Z",
+      "reason": null,
+      "reasonCode": null
+    }
+  },
+  "checkedIn": {
+    "id": "APT-1",
+    "start": "2026-03-04T11:15:00.000Z",
+    "status": "checked_in",
+    "checkedInAt": "2026-03-02T08:00:00.000Z",
+    "cancellation": {
+      "allowed": false,
+      "deadline": "2026-03-04T09:15:00.000Z",
+      "reason": "This appointment is already checked in, including by key drop. Please contact your service advisor to request a change.",
+      "reasonCode": "checked_in"
+    }
+  },
+  "canceled": {
+    "id": "APT-1",
+    "start": "2026-03-02T11:15:00.000Z",
+    "status": "canceled",
+    "canceledAt": "2026-03-02T09:15:00.000Z",
+    "cancellation": {
+      "allowed": false,
+      "deadline": "2026-03-02T09:15:00.000Z",
+      "reason": "This appointment is already canceled. No further cancellation is needed. Please contact your service advisor if you need to book again.",
+      "reasonCode": "canceled"
+    }
+  },
+  "cutoff": {
+    "allowed": false,
+    "deadline": "2026-03-02T09:15:00.000Z",
+    "reason": "Appointments can't be canceled online less than 2 hours before the start time. Please call your dealer and speak with your service advisor to request a change.",
+    "reasonCode": "cutoff_passed"
+  }
+}

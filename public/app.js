@@ -9,8 +9,12 @@
   const message = document.getElementById('message');
   const dialog = document.getElementById('cancel-dialog');
   const dialogSummary = document.getElementById('cancel-summary');
+  const dialogPolicy = document.getElementById('cancel-policy');
+  const confirmButton = document.getElementById('cancel-confirm');
 
-  let pendingId = null;
+  let pendingAppointment = null;
+  let actionUpdates = [];
+  let deadlineTimer = null;
 
   function showMessage(text, tone = 'info') {
     message.textContent = text;
@@ -33,15 +37,51 @@
 
     item.append(title, details, status);
 
-    if (view.canShowCancel(appointment, now)) {
+    const policy = document.createElement('p');
+    item.append(policy);
+    if (!view.isClosed(appointment)) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'cancel';
       button.textContent = 'Cancel appointment';
       button.addEventListener('click', () => openCancelDialog(appointment));
       item.append(button);
+      actionUpdates.push(() => {
+        const state = view.cancellationState(appointment);
+        button.disabled = !state.allowed;
+        policy.textContent = cancellationCopy(state);
+      });
     }
+    policy.textContent = cancellationCopy(view.cancellationState(appointment, now));
     return item;
+  }
+
+  function cancellationCopy(state) {
+    const deadline = state.deadline ? `Online cancellation deadline: ${view.formatDeadline(state.deadline)}.` : '';
+    return [deadline, state.message].filter(Boolean).join(' ');
+  }
+
+  function updateActions() {
+    for (const update of actionUpdates) update();
+    if (pendingAppointment) {
+      const state = view.cancellationState(pendingAppointment);
+      confirmButton.disabled = !state.allowed;
+      dialogPolicy.textContent = cancellationCopy(state);
+    }
+  }
+
+  function scheduleDeadlineUpdates(appointments) {
+    clearTimeout(deadlineTimer);
+    const now = new Date();
+    const delays = appointments.map((appointment) => view.cancellationState(appointment, now))
+      .filter((state) => state.allowed)
+      .map((state) => Date.parse(state.deadline) - now.getTime() + 1);
+    if (delays.length) {
+      deadlineTimer = setTimeout(() => {
+        updateActions();
+        scheduleDeadlineUpdates(appointments);
+      }, Math.min(...delays, 2147483647));
+    }
   }
 
   function renderList(list, appointments, emptyText, now) {
@@ -58,41 +98,72 @@
     }
   }
 
-  async function loadAppointments() {
+  async function loadAppointments({ preserveMessage = false } = {}) {
     try {
       const res = await fetch(`${apiBaseUrl}/api/appointments`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const { appointments } = await res.json();
       const now = new Date();
       const { upcoming, past } = view.splitAppointments(appointments, now);
+      actionUpdates = [];
       renderList(upcomingList, upcoming, 'You have no upcoming appointments.', now);
       renderList(pastList, past, 'Nothing in the last 90 days.', now);
+      updateActions();
+      scheduleDeadlineUpdates(appointments);
     } catch {
-      showMessage("We couldn't load your appointments. Please refresh the page.", 'error');
+      const failure = "We couldn't load your appointments. Please refresh the page.";
+      showMessage(preserveMessage ? `${message.textContent} ${failure}` : failure, 'error');
     }
   }
 
   function openCancelDialog(appointment) {
-    pendingId = appointment.id;
+    const state = view.cancellationState(appointment);
+    if (!state.allowed) {
+      updateActions();
+      showMessage(state.message);
+      return;
+    }
+    pendingAppointment = appointment;
     dialogSummary.textContent = `${appointment.service} on ${view.formatStart(appointment.start)}`;
+    updateActions();
     dialog.returnValue = '';
     dialog.showModal();
   }
 
   dialog.addEventListener('close', async () => {
-    const id = pendingId;
-    pendingId = null;
-    if (dialog.returnValue !== 'confirm' || !id) return;
+    const appointment = pendingAppointment;
+    pendingAppointment = null;
+    if (dialog.returnValue !== 'confirm' || !appointment) return;
+    const state = view.cancellationState(appointment);
+    if (!state.allowed) {
+      showMessage(state.message);
+      updateActions();
+      return;
+    }
 
     try {
-      const res = await fetch(`${apiBaseUrl}/api/appointments/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      showMessage('Your appointment is canceled.', 'success');
+      const res = await fetch(`${apiBaseUrl}/api/appointments/${encodeURIComponent(appointment.id)}/cancel`, { method: 'POST' });
+      if (res.status === 409) {
+        let body;
+        try {
+          body = await res.json();
+        } catch {
+          body = null;
+        }
+        appointment.cancellation = body && body.cancellation;
+        updateActions();
+        showMessage(view.refusalMessage(appointment.cancellation));
+      } else {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showMessage('Your appointment is canceled.', 'success');
+      }
     } catch {
       showMessage('Something went wrong. Please try again.', 'error');
     }
-    await loadAppointments();
+    await loadAppointments({ preserveMessage: true });
   });
 
+  window.addEventListener('focus', updateActions);
+  document.addEventListener('visibilitychange', updateActions);
   loadAppointments();
 })();

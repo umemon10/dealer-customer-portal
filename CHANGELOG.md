@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Use authoritative API cancellation eligibility, exact UTC deadlines, and actionable policy refusals; require the API update to deploy first.
+- Correct canonical Canceled labels and 90-day history, and explain unavailable actions after check-in or the deadline.
+- Remove the obsolete late-cancellation fee warning; clarify there are no cancellation or no-show fees.
+
 ## 2.3.0 (2026-09-29)
 
 - Updated the online cancellation window to 2 hours before the start time (cancellation policy v2, effective October 1, 2026).
